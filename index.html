@@ -552,24 +552,18 @@ function rRotinas(){
 }
 
 function rCasal(){
-  const pp=people(),t0=today(),ws=weekStart(t0),pws=addDays(ws,-7);
-  const sum=(from,to)=>{const o={'0':{p:0,n:0},'1':{p:0,n:0},x:{p:0,n:0}};for(const f of Object.values(F))if(f.date>=from&&f.date<to){const k=f.who==='0'||f.who==='1'?f.who:'x';o[k].p+=f.pts||1;o[k].n++}return o};
-  const w=sum(ws,addDays(t0,1)),pw=sum(pws,ws),tot=w['0'].p+w['1'].p;
+  const pp=people(),t0=today();
   const load={'0':0,'1':0,'':0};for(const t of freqs())load[t.who||'']+=(+t.effort||1)*7/(+t.every||7);for(const t of rots())load[t.who||'']+=(+t.effort||1)*(t.days?.length||7);
   const unassigned=Object.values(T).filter(t=>!t.who).length;
   const logs=Object.values(F).sort((a,b)=>b.ts-a.ts).slice(0,40);let lastD='';
   $('v-casal').innerHTML=`<div class="stag">
-  <div class="card"><div class="card-h"><h2>🏆 Esta semana</h2><span class="muted small">desde ${DIAS[1]}</span></div>
-    <div class="duo">${['0','1'].map(k=>`<div><span class="who" style="--c:${PCOL[k]}">${esc(pp[k][0].toUpperCase())}</span><span>${esc(pp[k])}</span><b class="num">${w[k].p} pts</b><span>${w[k].n} tarefa${w[k].n===1?'':'s'} · semana passada ${pw[k].p} pts</span></div>`).join('')}</div>
-    <div class="split" aria-hidden="true">${tot?`<i style="width:${w['0'].p/tot*100}%;background:var(--p0)"></i><i style="width:${w['1'].p/tot*100}%;background:var(--p1)"></i>`:''}</div>
-    <p class="muted small" style="margin:10px 0 0">Pontos = esforço da tarefa (rápida 1, média 2, pesada 3).${w.x.n?` ${w.x.n} feita${w.x.n>1?'s':''} sem saber por quem (o celular ainda não sabe quem é você, veja em Ajustes).`:''}</p></div>
   <div class="card"><div class="card-h"><h2>⚖️ Divisão das tarefas</h2></div>
     <p class="small muted" style="margin-top:0">Carga semanal estimada (esforço × quantas vezes por semana):</p>
     <div class="duo">${['0','1'].map(k=>`<div><span>${esc(pp[k])}</span><b class="num">${Math.round(load[k])}</b></div>`).join('')}</div>
     <p class="small">${unassigned?`${unassigned} tarefa${unassigned>1?'s':''} com <b>qualquer um</b> (carga ${Math.round(load[''])}).`:'Todas as tarefas têm dono.'}</p>
     <div class="row"><button class="btn green sm" data-balance ${unassigned?'':'disabled'}>⚖️ Dividir as sem dono</button><button class="btn ghost sm" data-unassign>Voltar todas para "qualquer um"</button></div></div>
   <div class="card wide"><div class="card-h"><h2>🕓 Histórico</h2></div>
-    ${logs.length?`<ul class="hist">${logs.map(f=>{const h=f.date!==lastD?`<h4>${f.date===t0?'Hoje':f.date===addDays(t0,-1)?'Ontem':DIAS[new Date(dnum(f.date)*864e5).getUTCDay()]+', '+f.date.slice(8)+'/'+f.date.slice(5,7)}</h4>`:'';lastD=f.date;return h+`<li>${whoAv(f.who)}<span>${room(f.room).e} ${esc(f.name)}</span><small class="muted">${f.pts||1} pt${(f.pts||1)>1?'s':''}</small></li>`}).join('')}</ul>`:'<p class="muted">Ainda nada feito. Marque uma tarefa como concluída e ela aparece aqui.</p>'}
+    ${logs.length?`<ul class="hist">${logs.map(f=>{const h=f.date!==lastD?`<h4>${f.date===t0?'Hoje':f.date===addDays(t0,-1)?'Ontem':DIAS[new Date(dnum(f.date)*864e5).getUTCDay()]+', '+f.date.slice(8)+'/'+f.date.slice(5,7)}</h4>`:'';lastD=f.date;return h+`<li>${whoAv(f.who)}<span>${room(f.room).e} ${esc(f.name)}</span></li>`}).join('')}</ul>`:'<p class="muted">Ainda nada feito. Marque uma tarefa como concluída e ela aparece aqui.</p>'}
   </div></div>`;
 }
 
