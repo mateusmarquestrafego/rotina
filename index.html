@@ -289,7 +289,7 @@ label>input,label>select{color:var(--ink);font-weight:500;font-size:16px}
 <dialog id="dSug"><form method="dialog" id="fSug">
   <div class="mhead"><h2>💡 Sugestões para a casa</h2><button type="button" class="mclose" data-close aria-label="Fechar">✕</button></div>
   <div class="mbody">
-    <p class="muted small" style="margin:0">Base para um casal num apartamento ou casa pequena, com frequências que costumam funcionar. As datas são espalhadas para não cair tudo no mesmo dia; ajustem depois em cada tarefa.</p>
+    <p class="muted small" style="margin:0">Já vêm marcadas só as essenciais; marquem mais se quiserem. As datas são espalhadas para não cair tudo no mesmo dia; ajustem depois em cada tarefa.</p>
     <div class="sug" id="sugBody"></div>
   </div>
   <div class="mfoot"><button type="button" class="btn ghost sm" id="sugNone">Desmarcar tudo</button><span class="muted small" id="sugCount"></span><button class="btn primary" type="submit" style="margin-left:auto">Adicionar</button></div>
@@ -329,19 +329,20 @@ const KEEP_LOG=120; // dias de histórico guardados no aparelho
 
 const DEF_ROOMS=[
  {k:'cozinha',n:'Cozinha',e:'🍳'},{k:'banheiro',n:'Banheiro',e:'🛁'},{k:'quarto',n:'Quarto',e:'🛏️'},{k:'sala',n:'Sala',e:'🛋️'},
- {k:'lavanderia',n:'Lavanderia',e:'🧺'},{k:'externa',n:'Varanda e plantas',e:'🪴'},{k:'geral',n:'Casa toda',e:'🏠'}];
-/* Sugestões: [nome, cômodo, a cada N dias (0 = rotina), esforço, parte da rotina] */
+ {k:'lavanderia',n:'Lavanderia',e:'🧺'},{k:'gato',n:'Gato',e:'🐱'},{k:'geral',n:'Casa toda',e:'🏠'}];
+/* Sugestões: [nome, cômodo, a cada N dias (0 = rotina), esforço, parte da rotina, já vem marcada (essencial)] */
 const SEED=[
- ['Lavar a louça','cozinha',1,1],['Limpar bancada e fogão','cozinha',2,1],['Tirar o lixo','cozinha',2,1],['Limpar o micro-ondas','cozinha',7,1],['Passar pano no chão da cozinha','cozinha',7,2],['Trocar pano de prato','cozinha',3,1],['Limpar a geladeira por dentro','cozinha',30,2],['Jogar fora o que venceu na geladeira','cozinha',7,1],['Limpar o forno','cozinha',60,3],
- ['Limpar vaso sanitário','banheiro',7,2],['Limpar pia e espelho','banheiro',7,1],['Lavar o box','banheiro',14,3],['Trocar as toalhas','banheiro',7,1],['Tirar o lixo do banheiro','banheiro',3,1],['Lavar tapete do banheiro','banheiro',14,1],
- ['Trocar a roupa de cama','quarto',14,2],['Varrer / aspirar o quarto','quarto',7,2],['Organizar o guarda-roupa','quarto',30,2],['Virar o colchão','quarto',90,2],['Lavar travesseiros','quarto',90,1],
- ['Tirar o pó dos móveis','sala',7,1],['Varrer / aspirar a sala','sala',7,2],['Organizar a sala','sala',3,1],['Limpar o sofá','sala',30,2],
- ['Lavar roupa','lavanderia',3,2],['Recolher e dobrar roupa','lavanderia',3,1],['Passar roupa','lavanderia',7,2],['Limpar a máquina de lavar','lavanderia',30,1],
- ['Regar as plantas','externa',3,1],['Varrer a varanda','externa',14,1],
- ['Passar pano na casa toda','geral',7,3],['Limpar janelas e vidros','geral',30,3],['Limpar interruptores e maçanetas','geral',30,1],['Limpar filtro do ar-condicionado','geral',90,1],['Trocar o refil do filtro de água','geral',180,1],
- ['Arrumar a cama','quarto',0,1,'manha'],['Abrir as janelas','geral',0,1,'manha'],['Lavar a louça do café','cozinha',0,1,'manha'],
- ['Deixar a pia limpa','cozinha',0,1,'noite'],['Organizar a sala (5 min)','sala',0,1,'noite'],['Separar a roupa de amanhã','quarto',0,1,'noite'],['Olhar as tarefas de amanhã','geral',0,1,'noite']
+ ['Lavar a louça','cozinha',1,1,'',1],['Limpar bancada e fogão','cozinha',2,1,'',1],['Tirar o lixo','cozinha',2,1,'',1],['Trocar pano de prato','cozinha',3,1],['Limpar o micro-ondas','cozinha',7,1],['Jogar fora o que venceu na geladeira','cozinha',7,1],['Limpar a geladeira por dentro','cozinha',30,2],['Limpar o forno','cozinha',60,3],
+ ['Limpar vaso sanitário','banheiro',7,2,'',1],['Limpar pia e espelho','banheiro',7,1,'',1],['Trocar as toalhas','banheiro',7,1,'',1],['Tirar o lixo do banheiro','banheiro',3,1],['Lavar o box','banheiro',14,3],['Lavar tapete do banheiro','banheiro',14,1],
+ ['Trocar a roupa de cama','quarto',14,2,'',1],['Organizar o guarda-roupa','quarto',30,2],['Virar o colchão','quarto',90,2],['Lavar travesseiros','quarto',90,1],
+ ['Organizar a sala','sala',3,1],['Tirar o pó dos móveis','sala',7,1],['Limpar o sofá','sala',30,2],
+ ['Lavar roupa','lavanderia',3,2,'',1],['Recolher e dobrar roupa','lavanderia',3,1,'',1],['Passar roupa','lavanderia',7,2],['Limpar a máquina de lavar','lavanderia',30,1],
+ ['Colocar água para o gato','gato',3,1,'',1],['Limpar a caixa de areia','gato',1,1,'',1],['Colocar ração','gato',1,1],['Lavar os potes do gato','gato',7,1],['Escovar o gato','gato',7,1],['Trocar toda a areia','gato',14,2],['Antipulgas e vermífugo','gato',90,1],
+ ['Varrer / aspirar a casa','geral',7,2,'',1],['Passar pano na casa','geral',7,3,'',1],['Regar as plantas','geral',3,1],['Limpar janelas e vidros','geral',30,3],['Limpar interruptores e maçanetas','geral',30,1],['Limpar filtro do ar-condicionado','geral',90,1],['Trocar o refil do filtro de água','geral',180,1],
+ ['Arrumar a cama','quarto',0,1,'manha',1],['Abrir as janelas','geral',0,1,'manha'],['Lavar a louça do café','cozinha',0,1,'manha'],
+ ['Deixar a pia limpa','cozinha',0,1,'noite',1],['Organizar a sala (5 min)','sala',0,1,'noite'],['Separar a roupa de amanhã','quarto',0,1,'noite'],['Olhar as tarefas de amanhã','geral',0,1,'noite']
 ];
+const ESSENCIAIS=SEED.filter(s=>s[5]).length;
 
 /* ---------- preferências deste aparelho ---------- */
 let prefs={theme:'auto',sound:true,motion:true,me:null};
@@ -357,6 +358,17 @@ const DEF_CFG=()=>({people:['',''],rooms:null});
 let T={}, F={}, cfg=DEF_CFG(), outbox={}, db=null, mode='carregando';
 let view='', whoF='todos', roomF=null, editing=null, popId=null, showSoon=false;
 
+/* v2: sai "Varanda e plantas", entra "Gato" (uma vez só, também nas listas de cômodos já salvas) */
+function migrate(){
+  if((cfg.v||1)>=2)return;
+  if(cfg.rooms?.length){
+    for(const t of Object.values(T))if(t.room==='externa')putT({...t,room:'geral'});
+    let r=cfg.rooms.filter(x=>x.k!=='externa');
+    if(!r.some(x=>x.k==='gato')){const i=r.findIndex(x=>x.k==='geral');r.splice(i<0?r.length:i,0,{k:'gato',n:'Gato',e:'🐱'})}
+    cfg.rooms=r;
+  }
+  cfg.v=2;putCfg();
+}
 function pruneLog(){const lim=addDays(today(),-KEEP_LOG);for(const [k,f] of Object.entries(F))if(f.date<lim)delete F[k]}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({T,F,cfg,outbox}))}catch(e){}}
 function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d){T=d.T||{};F=d.F||{};cfg={...DEF_CFG(),...(d.cfg||{})};outbox=d.outbox||{}}}catch(e){}}
@@ -374,7 +386,7 @@ async function flush(){
     }
     mode='nuvem';
   }catch(e){if(authErr(e))showLogin();else mode='offline'}
-  finally{flushing=false;saveLocal();syncLabel()}
+  finally{flushing=false;saveLocal();syncLabel();if(mode==='nuvem'&&Object.keys(outbox).length)setTimeout(flush,50)}
 }
 function queue(id,op){outbox[id]={id,...op};saveLocal();syncLabel();flush()}
 const putT=t=>{T[t.id]=t;queue(t.id,{tipo:'tarefa',d:t})};
@@ -397,7 +409,7 @@ async function pull(){
       else if(o.tipo==='tarefa')nT[o.id]=o.d;else if(o.tipo==='feito')nF[o.id]=o.d;else if(o.tipo==='config')nCfg=o.d;
     }
     const nc={...DEF_CFG(),...(nCfg||{})},changed=JSON.stringify([T,F,cfg])!==JSON.stringify([nT,nF,nc]);
-    T=nT;F=nF;cfg=nc;pruneLog();
+    T=nT;F=nF;cfg=nc;pruneLog();if(nCfg||Object.keys(nT).length)migrate();
     mode='nuvem';saveLocal();
     if(changed&&!document.querySelector('dialog[open]')&&!document.activeElement?.closest?.('#v-ajustes,.inl'))render();
   }catch(e){if(authErr(e))showLogin();else{mode='offline';render()}}
@@ -511,7 +523,7 @@ function rHoje(){
 
 function onboarding(){
   return `<div class="stag"><div class="card"><div class="empty" style="border:0;padding:12px 6px"><span class="big-e">🧽</span><h2 style="font-size:26px;margin-top:6px">Vamos montar a rotina da casa</h2>
-  <p>Comecem com <b>${SEED.length} tarefas</b> comuns para um casal, já separadas por cômodo e com uma frequência que funciona. Dá para desmarcar o que não serve.</p>
+  <p>Comecem com <b>${ESSENCIAIS} tarefas essenciais</b> (incluindo as do gato), já com uma frequência que funciona. Dá para marcar mais ou desmarcar o que não serve.</p>
   <div class="row" style="justify-content:center"><button class="btn primary" data-sug>💡 Ver sugestões</button><button class="btn ghost" data-new>Começar do zero</button></div></div></div>
   <div class="dash" style="margin-top:14px">${[['🔁','Frequência, não data','Cada tarefa tem um "a cada X dias". A barra vai do verde ao vermelho conforme o tempo passa. Atrasar não acumula culpa.'],['☀️','Rotina de manhã e noite','Pequenas listas fixas que zeram todo dia, como arrumar a cama e deixar a pia limpa.'],['👥','Dividido entre vocês','Cada um marca do próprio celular. O app mostra quem fez o quê na semana e equilibra as tarefas.']].map(([e,t,d])=>`<div class="card" style="display:flex;gap:12px;align-items:flex-start"><div class="av" style="--c:#2fa6a0">${e}</div><div><b>${t}</b><div class="muted small">${d}</div></div></div>`).join('')}</div></div>`;
 }
@@ -576,7 +588,7 @@ function rAjustes(){
     <label class="switch">🔊 Sons<input type="checkbox" class="tg" id="aSound" ${prefs.sound?'checked':''}></label>
     <label class="switch">✨ Animações<input type="checkbox" class="tg" id="aMotion" ${prefs.motion?'checked':''}></label></div>
   <div class="card"><div class="card-h"><h2>💾 Dados</h2></div><div class="row">
-    <button class="btn ghost sm" id="aBackup">⬇️ Baixar backup</button><button class="btn ghost sm" id="aImport">⬆️ Restaurar</button><button class="btn danger sm" id="aOut">Sair deste aparelho</button></div>
+    <button class="btn ghost sm" id="aBackup">⬇️ Baixar backup</button><button class="btn ghost sm" id="aImport">⬆️ Restaurar</button><button class="btn danger sm" id="aReset">🧹 Recomeçar do zero</button><button class="btn danger sm" id="aOut">Sair deste aparelho</button></div>
     <p class="muted small">${Object.keys(T).length} tarefas · ${Object.keys(F).length} registros nos últimos ${KEEP_LOG} dias.</p></div>
   </div>`;
   const savePeople=()=>{cfg.people=[$('aP0').value.trim(),$('aP1').value.trim()];putCfg();greet()};
@@ -585,7 +597,7 @@ function rAjustes(){
   $('aMotion').onchange=e=>{prefs.motion=e.target.checked;savePrefs()};
   $('addRoom').onsubmit=e=>{e.preventDefault();const n=$('arN').value.trim();if(!n)return;let k=n.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-');if(rooms().some(r=>r.k===k))k+='-'+Date.now().toString(36);cfg.rooms=[...rooms(),{k,n,e:$('arE').value.trim()||'🚪'}];putCfg();play('pop');render()};
   ligarAvisosUI();
-  $('aBackup').onclick=backup;$('aImport').onclick=()=>$('impFile').click();$('aOut').onclick=logout;
+  $('aBackup').onclick=backup;$('aImport').onclick=()=>$('impFile').click();$('aOut').onclick=logout;$('aReset').onclick=recomecar;
 }
 
 /* ---------- avisos no celular (Web Push, enviados pela função rotina-avisos) ---------- */
@@ -675,7 +687,7 @@ $('dtSnooze').onclick=()=>{const t={...editing};t.skip=addDays(left(t)<0?today()
 function openSug(){
   const has=new Set(Object.values(T).map(t=>t.name.toLowerCase()));
   const groups=[...rooms().map(r=>({h:`${r.e} ${r.n}`,items:SEED.filter(s=>s[2]&&s[1]===r.k)})),{h:'☀️ Rotina da manhã',items:SEED.filter(s=>s[4]==='manha')},{h:'🌙 Rotina da noite',items:SEED.filter(s=>s[4]==='noite')}];
-  $('sugBody').innerHTML=groups.filter(g=>g.items.length).map(g=>`<h3>${esc(g.h)}</h3>${g.items.map(s=>{const i=SEED.indexOf(s),dup=has.has(s[0].toLowerCase());return `<label><input type="checkbox" value="${i}" ${dup?'disabled':'checked'}><span>${esc(s[0])}${dup?' <small>(já tem)</small>':''}</span><small>${s[2]?everyTxt(s[2]):''}</small></label>`}).join('')}`).join('');
+  $('sugBody').innerHTML=groups.filter(g=>g.items.length).map(g=>`<h3>${esc(g.h)}</h3>${g.items.map(s=>{const i=SEED.indexOf(s),dup=has.has(s[0].toLowerCase());return `<label><input type="checkbox" value="${i}" ${dup?'disabled':s[5]?'checked':''}><span>${esc(s[0])}${dup?' <small>(já tem)</small>':''}</span><small>${s[2]?everyTxt(s[2]):''}</small></label>`}).join('')}`).join('');
   sugCount();$('dSug').showModal();
 }
 function sugCount(){$('sugCount').textContent=`${$('sugBody').querySelectorAll('input:checked').length} selecionadas`}
@@ -729,6 +741,16 @@ document.addEventListener('submit',e=>{
   putT(t);popId=t.id;play('pop');render();setTimeout(()=>{popId=null;document.querySelector(`[data-add="${t.part}"] input`)?.focus()},50);
 });
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+
+/* ---------- recomeçar ---------- */
+function recomecar(){
+  const n=Object.keys(T).length;
+  if(!confirm(`Apagar as ${n} tarefas e o histórico de vocês dois (vale para os dois celulares)? Um backup é baixado antes, caso queiram voltar.`))return;
+  backup();
+  for(const id of Object.keys(T))del(id);for(const id of Object.keys(F))del(id);
+  cfg={...cfg,rooms:DEF_ROOMS.map(r=>({...r}))};putCfg();
+  play('del');location.hash='hoje';render();setTimeout(openSug,350);toast('🧹 Tudo limpo. Escolham as tarefas de novo.');
+}
 
 /* ---------- backup ---------- */
 function download(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
