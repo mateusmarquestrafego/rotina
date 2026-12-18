@@ -568,6 +568,7 @@ function rAjustes(){
     <div class="f2"><label>Nome 1<input id="aP0" value="${esc(pp[0])}" maxlength="20" placeholder="ex.: Mateus"></label><label>Nome 2<input id="aP1" value="${esc(pp[1])}" maxlength="20" placeholder="ex.: Ana"></label></div>
     <span class="lbl">Quem usa este aparelho</span>
     <div class="segs">${['0','1'].map(k=>`<button data-me="${k}" aria-pressed="${prefs.me===k}">${esc(people()[k])}</button>`).join('')}</div></div></div>
+  ${avisosCard()}
   <div class="card"><div class="card-h"><h2>🏠 Cômodos</h2></div><div class="edlist">${rooms().map((r,i)=>`<div class="ed"><span style="font-size:20px">${r.e}</span><span class="n">${esc(r.n)}</span><small class="muted">${Object.values(T).filter(t=>t.room===r.k).length}</small><button data-rup="${i}" ${i?'':'disabled'} aria-label="Subir">↑</button><button data-rdel="${i}" aria-label="Remover ${esc(r.n)}">✕</button></div>`).join('')}</div>
     <form class="inl" id="addRoom"><input id="arE" style="width:64px;flex:none;text-align:center" maxlength="4" placeholder="🚪" aria-label="Emoji"><input id="arN" maxlength="24" placeholder="Novo cômodo (ex.: Escritório)" aria-label="Nome do cômodo"><button class="btn green" aria-label="Adicionar cômodo">＋</button></form></div>
   <div class="card"><div class="card-h"><h2>📱 Este aparelho</h2></div>
@@ -583,7 +584,62 @@ function rAjustes(){
   $('aSound').onchange=e=>{prefs.sound=e.target.checked;savePrefs();play('tap')};
   $('aMotion').onchange=e=>{prefs.motion=e.target.checked;savePrefs()};
   $('addRoom').onsubmit=e=>{e.preventDefault();const n=$('arN').value.trim();if(!n)return;let k=n.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-');if(rooms().some(r=>r.k===k))k+='-'+Date.now().toString(36);cfg.rooms=[...rooms(),{k,n,e:$('arE').value.trim()||'🚪'}];putCfg();play('pop');render()};
+  ligarAvisosUI();
   $('aBackup').onclick=backup;$('aImport').onclick=()=>$('impFile').click();$('aOut').onclick=logout;
+}
+
+/* ---------- avisos no celular (Web Push, enviados pela função rotina-avisos) ---------- */
+const LSA='rotinaCasa.push';
+const pushOk=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+let pushCfg={on:false,manha:true,hora_manha:'08:00',noite:true,hora_noite:'21:00',atraso:true};
+try{pushCfg={...pushCfg,...JSON.parse(localStorage.getItem(LSA)||'{}')}}catch(e){}
+const savePush=()=>{try{localStorage.setItem(LSA,JSON.stringify(pushCfg))}catch(e){}};
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
+const pushSub=async()=>(await navigator.serviceWorker.ready).pushManager.getSubscription();
+async function salvarAvisos(sub){
+  sub=sub||await pushSub();if(!sub||!db)return;const j=sub.toJSON();
+  const r=await db.from('rotina_push').upsert({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,quem:prefs.me,manha:pushCfg.manha,hora_manha:pushCfg.hora_manha,noite:pushCfg.noite,hora_noite:pushCfg.hora_noite,atraso:pushCfg.atraso,user_agent:navigator.userAgent.slice(0,200)},{onConflict:'endpoint'});
+  if(r.error)throw r.error;
+}
+async function testarAvisos(){
+  const sub=await pushSub();if(!sub){toast('Este celular não está inscrito. Toque em Ativar avisos.');return}
+  const r=await db.functions.invoke('rotina-avisos',{body:{teste:true,endpoint:sub.endpoint}});
+  toast(r.error||!r.data?.ok?'Não deu para enviar o teste agora. Tente de novo.':'📨 Teste enviado. Deve chegar em alguns segundos.');
+}
+async function ativarAvisos(){
+  if(!db||mode!=='nuvem'){toast('Precisa estar conectado (com o código) para ativar os avisos.');return}
+  try{
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted'){toast('Os avisos foram bloqueados. Libere nas configurações de notificação do celular.');render();return}
+    const reg=await navigator.serviceWorker.ready;
+    const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(CFG.vapid)});
+    await salvarAvisos(sub);pushCfg.on=true;savePush();play('magic');render();await testarAvisos();
+  }catch(e){toast('Não deu para ativar: '+(e.message||e))}
+}
+async function desligarAvisos(){
+  try{const sub=await pushSub();if(sub){await db?.from('rotina_push').delete().eq('endpoint',sub.endpoint);await sub.unsubscribe()}}catch(e){}
+  pushCfg.on=false;savePush();play('untick');toast('🔕 Avisos desligados neste celular');render();
+}
+function avisosCard(){
+  let body;
+  if(!pushOk()||!CFG.vapid)body=`<p class="small" style="margin:0">${isIOS&&!standalone?'No iPhone, os avisos só funcionam com o app na Tela de Início: no Safari toque em <b>Compartilhar → Adicionar à Tela de Início</b> e abra o app por lá.':'Este navegador não recebe avisos com o app fechado. Use o celular com o app instalado.'}</p>`;
+  else if(Notification.permission==='denied')body=`<p class="small" style="margin:0">As notificações estão bloqueadas para este app. Libere nas configurações do celular (Notificações → Rotina) e volte aqui.</p>`;
+  else{
+    const linha=(k,e,n,hora,max)=>`<div class="switch"><span>${e} ${n}</span><span class="row" style="flex-wrap:nowrap">${hora?`<input type="time" id="pv_${hora}" value="${pushCfg[hora]}" ${max?`max="${max}"`:''} style="width:auto;min-height:38px;padding:6px 8px" aria-label="Horário: ${n}">`:''}<input type="checkbox" class="tg" id="pv_${k}" ${pushCfg[k]?'checked':''} aria-label="${n}"></span></div>`;
+    body=`<p class="muted small" style="margin:0 0 6px">Chegam neste celular mesmo com o app fechado. ${prefs.me==null?'Escolha acima quem usa este aparelho para receber só as suas tarefas.':`Só as tarefas de ${esc(people()[prefs.me])} e as de "qualquer um".`}</p>
+    ${linha('manha','☀️','Resumo da manhã','hora_manha','11:30')}${linha('noite','🌙','Rotina da noite','hora_noite')}${linha('atraso','⏰','Tarefas muito atrasadas (à tarde)')}
+    <div class="row" style="margin-top:10px">${pushCfg.on?`<button class="btn ghost sm" id="pvTest">📨 Enviar teste</button><button class="btn danger sm" id="pvOff">Desligar</button>`:`<button class="btn green" id="pvOn">🔔 Ativar avisos neste celular</button>`}</div>`;
+  }
+  return `<div class="card"><div class="card-h"><h2>🔔 Avisos</h2>${pushCfg.on?'<span class="pill" style="color:var(--ok)">● ligados</span>':''}</div>${body}</div>`;
+}
+function ligarAvisosUI(){
+  if($('pvOn'))$('pvOn').onclick=ativarAvisos;
+  if($('pvOff'))$('pvOff').onclick=desligarAvisos;
+  if($('pvTest'))$('pvTest').onclick=testarAvisos;
+  let t;const mudou=()=>{savePush();if(pushCfg.on){clearTimeout(t);t=setTimeout(()=>salvarAvisos().then(()=>toast('🔔 Avisos atualizados')).catch(()=>toast('Não deu para salvar agora; tente de novo com internet.')),600)}};
+  for(const k of ['manha','noite','atraso'])if($('pv_'+k))$('pv_'+k).onchange=e=>{pushCfg[k]=e.target.checked;play('tap');mudou()};
+  for(const k of ['hora_manha','hora_noite'])if($('pv_'+k))$('pv_'+k).onchange=e=>{let v=e.target.value||pushCfg[k];if(k==='hora_manha'&&v>'11:30')v='11:30';e.target.value=v;pushCfg[k]=v;mudou()};
 }
 
 /* ---------- diálogo de tarefa ---------- */
@@ -653,7 +709,7 @@ document.addEventListener('click',e=>{
   if(g.matches('[data-done]'))complete(T[id]);
   else if(g.matches('[data-edit]')){play('tap');openTask(T[id])}
   else if(g.matches('[data-who]')){whoF=g.dataset.who;play('tap');render()}
-  else if(g.matches('[data-me]')){prefs.me=g.dataset.me;savePrefs();play('pop');toast(`Oi, ${people()[prefs.me]}! 👋`);render()}
+  else if(g.matches('[data-me]')){prefs.me=g.dataset.me;savePrefs();play('pop');if(pushCfg.on&&pushOk())salvarAvisos().catch(()=>{});toast(`Oi, ${people()[prefs.me]}! 👋`);render()}
   else if(g.matches('[data-new]'))openTask(null);
   else if(g.matches('[data-sug]'))openSug();
   else if(g.matches('[data-soon]')){showSoon=!showSoon;play('tap');render()}
