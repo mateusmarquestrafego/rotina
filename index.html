@@ -698,7 +698,7 @@ $('fSug').addEventListener('submit',()=>{
   const spread=[.15,.55,.85,.35,.7,.25,.95,.45,.6,.05];const t0=today();let ord=0;
   ch.forEach(([name,rk,every,effort,part],i)=>{
     const t={id:uid('t'),name,room:rooms().some(r=>r.k===rk)?rk:'geral',effort,who:'',created:t0};
-    if(every){t.kind='freq';t.every=every;t.last=addDays(t0,-Math.max(1,Math.round(every*spread[i%spread.length]))) // nunca hoje: senão já aparece como feita}
+    if(every){t.kind='freq';t.every=every;t.last=addDays(t0,-Math.max(1,Math.round(every*spread[i%spread.length])))} // última vez nunca é hoje, senão a tarefa já aparece como feita
     else{t.kind='rotina';t.part=part;t.days=[];t.ord=ord++}
     putT(t);
   });
