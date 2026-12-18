@@ -604,14 +604,14 @@ function rAjustes(){
 const LSA='rotinaCasa.push';
 const pushOk=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-let pushCfg={on:false,manha:true,hora_manha:'08:00',noite:true,hora_noite:'21:00',atraso:true};
+let pushCfg={on:false,manha:true,hora_manha:'08:00',noite:true,hora_noite:'21:00',atraso:true,insistir:true};
 try{pushCfg={...pushCfg,...JSON.parse(localStorage.getItem(LSA)||'{}')}}catch(e){}
 const savePush=()=>{try{localStorage.setItem(LSA,JSON.stringify(pushCfg))}catch(e){}};
 const b64u=s=>{const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
 const pushSub=async()=>(await navigator.serviceWorker.ready).pushManager.getSubscription();
 async function salvarAvisos(sub){
   sub=sub||await pushSub();if(!sub||!db)return;const j=sub.toJSON();
-  const r=await db.from('rotina_push').upsert({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,quem:prefs.me,manha:pushCfg.manha,hora_manha:pushCfg.hora_manha,noite:pushCfg.noite,hora_noite:pushCfg.hora_noite,atraso:pushCfg.atraso,user_agent:navigator.userAgent.slice(0,200)},{onConflict:'endpoint'});
+  const r=await db.from('rotina_push').upsert({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,quem:prefs.me,manha:pushCfg.manha,hora_manha:pushCfg.hora_manha,noite:pushCfg.noite,hora_noite:pushCfg.hora_noite,atraso:pushCfg.atraso,insistir:pushCfg.insistir,user_agent:navigator.userAgent.slice(0,200)},{onConflict:'endpoint'});
   if(r.error)throw r.error;
 }
 async function testarAvisos(){
@@ -640,7 +640,7 @@ function avisosCard(){
   else{
     const linha=(k,e,n,hora,max)=>`<div class="switch"><span>${e} ${n}</span><span class="row" style="flex-wrap:nowrap">${hora?`<input type="time" id="pv_${hora}" value="${pushCfg[hora]}" ${max?`max="${max}"`:''} style="width:auto;min-height:38px;padding:6px 8px" aria-label="Horário: ${n}">`:''}<input type="checkbox" class="tg" id="pv_${k}" ${pushCfg[k]?'checked':''} aria-label="${n}"></span></div>`;
     body=`<p class="muted small" style="margin:0 0 6px">Chegam neste celular mesmo com o app fechado. ${prefs.me==null?'Escolha acima quem usa este aparelho para receber só as suas tarefas.':`Só as tarefas de ${esc(people()[prefs.me])} e as de "qualquer um".`}</p>
-    ${linha('manha','☀️','Resumo da manhã','hora_manha','11:30')}${linha('noite','🌙','Rotina da noite','hora_noite')}${linha('atraso','⏰','Tarefas muito atrasadas (à tarde)')}
+    ${linha('manha','☀️','Resumo da manhã','hora_manha','11:30')}${linha('noite','🌙','Rotina da noite','hora_noite')}${linha('insistir','🔁','Repetir a cada 30 min até fazer a rotina')}${linha('atraso','⏰','Tarefas muito atrasadas (à tarde)')}
     <div class="row" style="margin-top:10px">${pushCfg.on?`<button class="btn ghost sm" id="pvTest">📨 Enviar teste</button><button class="btn danger sm" id="pvOff">Desligar</button>`:`<button class="btn green" id="pvOn">🔔 Ativar avisos neste celular</button>`}</div>`;
   }
   return `<div class="card"><div class="card-h"><h2>🔔 Avisos</h2>${pushCfg.on?'<span class="pill" style="color:var(--ok)">● ligados</span>':''}</div>${body}</div>`;
@@ -650,7 +650,7 @@ function ligarAvisosUI(){
   if($('pvOff'))$('pvOff').onclick=desligarAvisos;
   if($('pvTest'))$('pvTest').onclick=testarAvisos;
   let t;const mudou=()=>{savePush();if(pushCfg.on){clearTimeout(t);t=setTimeout(()=>salvarAvisos().then(()=>toast('🔔 Avisos atualizados')).catch(()=>toast('Não deu para salvar agora; tente de novo com internet.')),600)}};
-  for(const k of ['manha','noite','atraso'])if($('pv_'+k))$('pv_'+k).onchange=e=>{pushCfg[k]=e.target.checked;play('tap');mudou()};
+  for(const k of ['manha','noite','insistir','atraso'])if($('pv_'+k))$('pv_'+k).onchange=e=>{pushCfg[k]=e.target.checked;play('tap');mudou()};
   for(const k of ['hora_manha','hora_noite'])if($('pv_'+k))$('pv_'+k).onchange=e=>{let v=e.target.value||pushCfg[k];if(k==='hora_manha'&&v>'11:30')v='11:30';e.target.value=v;pushCfg[k]=v;mudou()};
 }
 
